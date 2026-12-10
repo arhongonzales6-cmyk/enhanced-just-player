@@ -1,9 +1,7 @@
 name: Android Build APK
 
 on:
-  push:
-    tags:
-      - 'v0.*'
+  workflow_dispatch:
 
 jobs:
   build:
@@ -18,25 +16,13 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${GITHUB_WORKSPACE}/keystore.jks
+      - name: Crear llave de firma
+        run: keytool -genkeypair -keystore "${GITHUB_WORKSPACE}/keystore.jks" -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=Enhanced Just Player"
 
-      - run: ./gradlew assembleRelease bundleRelease
-          -Pandroid.injected.signing.store.file=${GITHUB_WORKSPACE}/keystore.jks
-          -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }}
-          -Pandroid.injected.signing.key.alias=key
-          -Pandroid.injected.signing.key.password=${{ secrets.KEYSTORE_PASSWORD }}
-
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            app/build/outputs/apk/latestUniversal/release/*.apk
-            app/build/outputs/apk/legacyUniversal/release/*.apk
-          prerelease: true
-          draft: true
+      - name: Compilar APK
+        run: ./gradlew assembleLatestUniversalRelease -Pandroid.injected.signing.store.file=${GITHUB_WORKSPACE}/keystore.jks -Pandroid.injected.signing.store.password=android123 -Pandroid.injected.signing.key.alias=key -Pandroid.injected.signing.key.password=android123
 
       - uses: actions/upload-artifact@v4
         with:
-          name: release
-          path: |
-            app/build/outputs/apk/*/release/*.apk
-            app/build/outputs/bundle/*/*.aab
+          name: apk
+          path: app/build/outputs/apk/*/release/*.apk
