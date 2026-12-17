@@ -16,6 +16,9 @@ jobs:
           java-version: 17
           cache: gradle
 
+      - name: Aplicar cambios al codigo
+        run: python3 patch_player.py
+
       - name: Crear llave de firma
         run: keytool -genkeypair -keystore "${GITHUB_WORKSPACE}/keystore.jks" -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=Enhanced Just Player"
 
