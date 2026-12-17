@@ -1,12 +1,24 @@
 import re
 import sys
 
-RUTA = "app/src/main/java/com/brouken/player/PlayerActivity.java"
+CARPETA = "app/src/main/java/com/brouken/player/"
+PLAYER = CARPETA + "PlayerActivity.java"
+SKIP = CARPETA + "SkipSegments.java"
+AUDIO = CARPETA + "BestAudioTrackSelector.java"
 
-with open(RUTA, encoding="utf-8") as f:
-    codigo = f.read()
-
+codigo = ""
 faltan = []
+
+
+def abrir(ruta):
+    global codigo
+    with open(ruta, encoding="utf-8") as f:
+        codigo = f.read()
+
+
+def guardar(ruta):
+    with open(ruta, "w", encoding="utf-8") as f:
+        f.write(codigo)
 
 
 def cambiar(nombre, patron, nuevo, obligatorio=False):
@@ -25,6 +37,11 @@ def cambiar(nombre, patron, nuevo, obligatorio=False):
 def texto(nombre, viejo, nuevo, obligatorio=False):
     cambiar(nombre, re.escape(viejo), nuevo, obligatorio)
 
+
+# =====================================================================
+# PlayerActivity.java
+# =====================================================================
+abrir(PLAYER)
 
 # ---------- Filas de audio, subtitulos y capitulos: hasta 3 lineas ----------
 cambiar(
@@ -110,9 +127,23 @@ texto("Salida directa", '"Passthrough ', '"Salida directa ')
 texto("Pista N de M", '"track " + audioTrackNumber + " of " + audioTrackCount',
       '"pista " + audioTrackNumber + " de " + audioTrackCount')
 texto("Mejor opcion", 'Better: "', 'Mejor opción: "')
-texto("Lo mejor para", 'Best for "', 'Lo mejor para "')
+texto(
+    "Lo mejor para",
+    'Best for " + BestAudioTrackSelector.languageName(audio)',
+    'Lo mejor para " + BestAudioTrackSelector.languageName(audio).toLowerCase(java.util.Locale.ROOT)',
+)
 texto("Audio desactivado", '"Audio is off"', '"Audio desactivado"')
 texto("Sin audio", '"No audio"', '"Sin audio"')
+
+# ---------- Lineas de subtitulos y avisos en la pantalla de informacion ----------
+texto("Columna subtitulos", 'infoColumn("SUBTITLES"', 'infoColumn("SUBTÍTULOS"')
+texto("Subtitulos desactivados", 'subtitleLines.add("Off")',
+      'subtitleLines.add("Desactivados")')
+texto("1 pista", '"1 track" : subtitleTrackCount + " tracks"',
+      '"1 pista" : subtitleTrackCount + " pistas"')
+texto("Aviso audio desactivado", 'Audio is off";', 'Audio desactivado";')
+texto("Aviso mejor audio", 'Better audio available"',
+      'Hay mejor audio disponible"')
 
 # ---------- Nombres de capitulos que vienen en el video ----------
 cambiar(
@@ -148,8 +179,37 @@ cambiar(
     '? traducirCapitulo(title.value.trim()) :',
 )
 
-with open(RUTA, "w", encoding="utf-8") as f:
-    f.write(codigo)
+guardar(PLAYER)
+
+# =====================================================================
+# SkipSegments.java (botones Omitir intro / resumen / creditos)
+# =====================================================================
+abrir(SKIP)
+texto("Omitir intro", '"Skip intro"', '"Omitir intro"')
+texto("Omitir resumen", '"Skip recap"', '"Omitir resumen"')
+texto("Omitir creditos", '"Skip credits"', '"Omitir créditos"')
+guardar(SKIP)
+
+# =====================================================================
+# BestAudioTrackSelector.java (nombres de idioma)
+# =====================================================================
+abrir(AUDIO)
+cambiar(
+    "Nombre de idioma en espanol",
+    r'return\s+language\s*==\s*null\s*\?\s*"Unknown language"\s*:\s*Locale\.forLanguageTag\(language\)\.getDisplayLanguage\(Locale\.ENGLISH\);',
+    'if (language == null) {\n'
+    '            return "Idioma desconocido";\n'
+    '        }\n'
+    '        final Locale es = new Locale("es");\n'
+    '        final String nombre = Locale.forLanguageTag(language).getDisplayLanguage(es);\n'
+    '        if (nombre.isEmpty()) {\n'
+    '            return language;\n'
+    '        }\n'
+    '        return nombre.substring(0, 1).toUpperCase(es) + nombre.substring(1);',
+    True,
+)
+texto("Audiodescripcion", '"Audio description"', '"Audiodescripción"')
+guardar(AUDIO)
 
 if faltan:
     print("ERROR, falto aplicar: " + ", ".join(faltan))
