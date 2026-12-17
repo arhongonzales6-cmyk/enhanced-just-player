@@ -10,10 +10,7 @@
       android:layoutDirection="ltr">
   </FrameLayout>
 
-  <!-- tvOS layout, anchored to the bottom: a menu grows upwards above its icon and the Info sheet
-       grows below the tabs, so both push the title and timeline up instead of covering them.
-       No animateLayoutChanges: its bounds animation briefly squeezes rows to zero height, and Android
-       drops focus from a zero-sized view. The activity animates with translation and alpha instead. -->
+  <!-- tvOS layout, anchored to the bottom -->
   <LinearLayout android:id="@+id/control_group"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
@@ -48,13 +45,23 @@
           android:letterSpacing="0.1"
           android:fontFamily="@font/outfit_semibold" />
 
-      <LinearLayout android:id="@+id/popover_list"
+      <com.brouken.player.MaxHeightScrollView
+          android:id="@+id/popover_scroll"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="vertical" />
+          android:focusable="false"
+          android:scrollbars="vertical"
+          android:fadeScrollbars="false"
+          android:overScrollMode="ifContentScrolls">
 
-      <!-- More > Info: read-only details in three columns, so the card stays short on a wide screen.
-           Focusable so focus stays in the menu; Back returns to More. -->
+        <LinearLayout android:id="@+id/popover_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+      </com.brouken.player.MaxHeightScrollView>
+
+      <!-- More > Info: read-only details in three columns -->
       <LinearLayout android:id="@+id/popover_info"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -71,7 +78,7 @@
 
       </LinearLayout>
 
-      <!-- More > About: poster and title details. Focusable so focus stays in the menu; Back returns to More. -->
+      <!-- More > About: poster and title details -->
       <LinearLayout android:id="@+id/popover_about"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -103,7 +110,7 @@
 
     </LinearLayout>
 
-    <!-- The small line above the title: the format badges and any audio warning. Hidden when empty. -->
+    <!-- The small line above the title: format badges and any audio warning -->
     <LinearLayout android:id="@+id/meta_row"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -117,7 +124,6 @@
           android:layout_height="wrap_content"
           android:orientation="horizontal" />
 
-      <!-- Only shown as a warning: nothing is said when the best audio is playing -->
       <TextView android:id="@+id/summary_status"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -129,8 +135,7 @@
 
     </LinearLayout>
 
-    <!-- The title with the episode beside it on the same baseline, icons on the right. Title and episode form
-         a packed chain; a long title truncates first. -->
+    <!-- The title with the episode beside it, icons on the right. Title up to 3 lines -->
     <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/title_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -141,7 +146,7 @@
           android:fontFamily="@font/outfit_semibold"
           android:textColor="#FFFFFFFF"
           android:textSize="28sp"
-          android:maxLines="1"
+          android:maxLines="3"
           android:ellipsize="end"
           android:textDirection="locale"
           android:visibility="gone"
@@ -159,7 +164,7 @@
           android:layout_marginStart="14dp"
           android:layout_marginEnd="24dp"
           android:fontFamily="@font/outfit_medium"
-          android:maxLines="1"
+          android:maxLines="3"
           android:ellipsize="end"
           android:textColor="#B3FFFFFF"
           android:textSize="17sp"
@@ -253,8 +258,7 @@
 
       </LinearLayout>
 
-      <!-- Right end of the row under the timeline: the end time and time left. The elapsed time under the
-           playhead stops short of this group. -->
+      <!-- Right end of the row under the timeline: the end time and time left -->
       <LinearLayout android:id="@+id/time_right"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
@@ -399,9 +403,9 @@
     android:layout_gravity="left" />
 
   <View android:id="@+id/exo_right"
-      android:layout_width="0dp"
-      android:layout_height="match_parent"
-      android:background="@color/exo_black_opacity_70"
-      android:layout_gravity="right" />
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:background="@color/exo_black_opacity_70"
+    android:layout_gravity="right" />
 
 </merge>
