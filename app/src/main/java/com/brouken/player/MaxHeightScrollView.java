@@ -20,7 +20,7 @@ public class MaxHeightScrollView extends ScrollView {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        final int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
+        final int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.40f);
         final int size = MeasureSpec.getSize(heightMeasureSpec);
         final int mode = MeasureSpec.getMode(heightMeasureSpec);
         if (mode == MeasureSpec.UNSPECIFIED || size > max) {
