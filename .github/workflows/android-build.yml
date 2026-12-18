@@ -19,6 +19,14 @@ jobs:
       - name: Aplicar cambios al codigo
         run: python3 patch_player.py
 
+      - name: Cambiar nombre e icono de TV
+        run: |
+          sed -i 's|>Enhanced Just Player<|>JPM<|' app/src/main/res/values/strings.xml
+          grep -q ">JPM<" app/src/main/res/values/strings.xml
+          find app/src/main/res -name 'banner.*' -delete
+          mkdir -p app/src/main/res/mipmap-xhdpi
+          cp banner.png app/src/main/res/mipmap-xhdpi/banner.png
+
       - name: Crear llave de firma
         run: keytool -genkeypair -keystore "${GITHUB_WORKSPACE}/keystore.jks" -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=Enhanced Just Player"
 
