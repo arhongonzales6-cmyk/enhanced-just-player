@@ -19,6 +19,11 @@ jobs:
       - name: Aplicar cambios al codigo
         run: python3 patch_player.py
 
+      - name: Ocultar barra de desplazamiento
+        run: |
+          sed -i 's|android:fadeScrollbars="false"|android:fadeScrollbars="true"|' app/src/main/res/layout/exo_player_control_view.xml
+          grep -q 'android:fadeScrollbars="true"' app/src/main/res/layout/exo_player_control_view.xml
+
       - name: Cambiar nombre e icono de TV
         run: |
           sed -i 's|>Enhanced Just Player<|>JPM<|' app/src/main/res/values/strings.xml
