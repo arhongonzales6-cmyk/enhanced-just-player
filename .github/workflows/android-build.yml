@@ -19,6 +19,9 @@ jobs:
       - name: Aplicar cambios al codigo
         run: python3 patch_player.py
 
+      - name: Agregar Abrir enlace
+        run: python3 patch_enlace.py
+
       - name: Ocultar barra de desplazamiento
         run: |
           sed -i 's|android:fadeScrollbars="false"|android:fadeScrollbars="true"|' app/src/main/res/layout/exo_player_control_view.xml
