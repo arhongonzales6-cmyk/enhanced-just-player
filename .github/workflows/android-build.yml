@@ -25,6 +25,13 @@ jobs:
       - name: Agregar mejoras extra
         run: python3 patch_extras.py
 
+      - name: Agregar mejoras adicionales
+        run: |
+          for f in patch_mas_*.py; do
+            [ -e "$f" ] || continue
+            python3 "$f"
+          done
+
       - name: Ocultar barra de desplazamiento
         run: |
           sed -i 's|android:fadeScrollbars="false"|android:fadeScrollbars="true"|' app/src/main/res/layout/exo_player_control_view.xml
