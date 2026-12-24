@@ -1,0 +1,31 @@
+name: Crear llave de firma (una sola vez)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  llave:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Crear llave
+        run: |
+          CLAVE=$(openssl rand -hex 12)
+          keytool -genkeypair -keystore llave.jks -alias key -keyalg RSA -keysize 2048 -validity 36500 -storepass "$CLAVE" -keypass "$CLAVE" -dname "CN=JPM"
+          {
+            echo "CONTRASENA:"
+            echo "$CLAVE"
+            echo ""
+            echo "LLAVE:"
+            base64 -w 0 llave.jks
+            echo ""
+          } > llave.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llave
+          path: llave.txt
