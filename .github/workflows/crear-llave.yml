@@ -13,17 +13,12 @@ jobs:
           java-version: 17
 
       - name: Crear llave
+        env:
+          CLAVE: ${{ secrets.JPM_KEYSTORE_PASSWORD }}
         run: |
-          CLAVE=$(openssl rand -hex 12)
+          [ -n "$CLAVE" ] || { echo "Falta el secreto JPM_KEYSTORE_PASSWORD"; exit 1; }
           keytool -genkeypair -keystore llave.jks -alias key -keyalg RSA -keysize 2048 -validity 36500 -storepass "$CLAVE" -keypass "$CLAVE" -dname "CN=JPM"
-          {
-            echo "CONTRASENA:"
-            echo "$CLAVE"
-            echo ""
-            echo "LLAVE:"
-            base64 -w 0 llave.jks
-            echo ""
-          } > llave.txt
+          base64 -w 0 llave.jks > llave.txt
 
       - uses: actions/upload-artifact@v4
         with:
