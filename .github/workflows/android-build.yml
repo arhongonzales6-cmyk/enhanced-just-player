@@ -2,10 +2,21 @@ name: Android Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      guardar_copia:
+        description: "Guardar copia permanente de las APK (marcar solo en la version final)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      LLAVE_B64: ${{ secrets.JPM_KEYSTORE_BASE64 }}
+      CLAVE: ${{ secrets.JPM_KEYSTORE_PASSWORD }}
 
     steps:
       - uses: actions/checkout@v4
@@ -45,23 +56,38 @@ jobs:
           mkdir -p app/src/main/res/mipmap-xhdpi
           cp banner.png app/src/main/res/mipmap-xhdpi/banner.png
 
-      - name: Crear llave de firma
-        run: keytool -genkeypair -keystore "${GITHUB_WORKSPACE}/keystore.jks" -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=Enhanced Just Player"
+      - name: Preparar llave de firma
+        run: |
+          if [ -z "$LLAVE_B64" ] || [ -z "$CLAVE" ]; then
+            echo "Faltan los secretos JPM_KEYSTORE_BASE64 o JPM_KEYSTORE_PASSWORD"
+            exit 1
+          fi
+          echo "$LLAVE_B64" | tr -d ' \n\r' | base64 --decode > "${GITHUB_WORKSPACE}/keystore.jks"
+          keytool -list -keystore "${GITHUB_WORKSPACE}/keystore.jks" -storepass "$CLAVE" -alias key > /dev/null || { echo "La llave o la contrasena no coinciden"; exit 1; }
+          echo "Llave fija lista"
 
       - name: Compilar APK arm64-v8a
         run: |
-          FIRMA="-Pandroid.injected.signing.store.file=${GITHUB_WORKSPACE}/keystore.jks -Pandroid.injected.signing.store.password=android123 -Pandroid.injected.signing.key.alias=key -Pandroid.injected.signing.key.password=android123"
+          FIRMA="-Pandroid.injected.signing.store.file=${GITHUB_WORKSPACE}/keystore.jks -Pandroid.injected.signing.store.password=${CLAVE} -Pandroid.injected.signing.key.alias=key -Pandroid.injected.signing.key.password=${CLAVE}"
           ./gradlew assembleLatestUniversalRelease -PabiFilter=arm64-v8a $FIRMA
           mkdir -p apk-out
-          cp app/build/outputs/apk/latestUniversal/release/*.apk apk-out/JPM-arm64-v8a.apk
+          cp app/build/outputs/apk/latestUniversal/release/*.apk apk-out/JPM-v2-arm64-v8a.apk
 
       - name: Compilar APK armeabi-v7a
         run: |
-          FIRMA="-Pandroid.injected.signing.store.file=${GITHUB_WORKSPACE}/keystore.jks -Pandroid.injected.signing.store.password=android123 -Pandroid.injected.signing.key.alias=key -Pandroid.injected.signing.key.password=android123"
+          FIRMA="-Pandroid.injected.signing.store.file=${GITHUB_WORKSPACE}/keystore.jks -Pandroid.injected.signing.store.password=${CLAVE} -Pandroid.injected.signing.key.alias=key -Pandroid.injected.signing.key.password=${CLAVE}"
           ./gradlew clean assembleLatestUniversalRelease -PabiFilter=armeabi-v7a $FIRMA
-          cp app/build/outputs/apk/latestUniversal/release/*.apk apk-out/JPM-armeabi-v7a.apk
+          cp app/build/outputs/apk/latestUniversal/release/*.apk apk-out/JPM-v2-armeabi-v7a.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: apk-out/*.apk
+
+      - name: Guardar copia permanente (borrador privado)
+        if: ${{ inputs.guardar_copia }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ETIQUETA="v2-$(date +%Y%m%d-%H%M)"
+          gh release create "$ETIQUETA" apk-out/*.apk --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "JPM v2 ($ETIQUETA)" --notes "APK firmadas con la llave fija de JPM"
